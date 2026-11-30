@@ -3,7 +3,8 @@
 // The launchpad, over the running game: a rail for home, friends, mods, emotes,
 // settings and themes. Friends and chat are the same data the launchpad drawer
 // uses (pretzel.accounts.v1 + messages.js), so adding someone here adds them
-// there, and every preference below is stored per account in pretzel.hub.v1.
+// there. Mods install straight from Modrinth into this account storage, and the
+// theme is the same pretzel.hub.v1 value the launchpad theme picker writes.
 (function () {
 	'use strict';
 
@@ -13,6 +14,8 @@
 	var ACCOUNTS = 'pretzel.accounts.v1';
 	var CHAT = 'pretzel.chat.v1';
 	var HUB_KEY = 'pretzel.hub.v1';
+	var API = 'https://api.modrinth.com/v2';
+	var GAME_VERSION = '1.21.11';
 
 	var EMOTES = [
 		{ id: 'wave', name: 'Wave', ico: 'person', color: '#f2b84b' },
@@ -35,11 +38,11 @@
 	];
 
 	var THEMES = [
-		{ id: 'gold', name: 'Pretzel', color: '#f2b84b', note: 'the house gold' },
-		{ id: 'mint', name: 'Mint', color: '#4fdc82', note: 'soft green' },
-		{ id: 'ice', name: 'Ice', color: '#7fd6ff', note: 'cool blue' },
-		{ id: 'rose', name: 'Rose', color: '#ff6b8b', note: 'warm pink' },
-		{ id: 'mono', name: 'Mono', color: '#e8e8ee', note: 'no colour' }
+		{ id: 'gold', name: 'Pretzel', color: '#f2b84b', ink: '#120d02', note: 'the house gold' },
+		{ id: 'mint', name: 'Mint', color: '#4fdc82', ink: '#04140a', note: 'soft green' },
+		{ id: 'ice', name: 'Ice', color: '#7fd6ff', ink: '#03121a', note: 'cool blue' },
+		{ id: 'rose', name: 'Rose', color: '#ff6b8b', ink: '#1a0509', note: 'warm pink' },
+		{ id: 'mono', name: 'Mono', color: '#e8e8ee', ink: '#0b0b0d', note: 'no colour' }
 	];
 
 	var VIEWS = [
@@ -53,7 +56,7 @@
 
 	var DEFAULTS = { theme: 'gold', compact: false, chip: true, pill: true };
 
-	var state = { view: 'home', query: '', addError: '' };
+	var state = { view: 'home', query: '', addError: '', modError: '', modStatus: '' };
 
 	function ico(name, size, color) {
 		return window.PretzelPixels ? window.PretzelPixels.svg(name, size || 14, color) : '';
@@ -111,8 +114,13 @@
 		return acc && Array.isArray(acc.friends) ? acc.friends : [];
 	}
 
+	function modStorage() {
+		return window.PretzelModStorage || null;
+	}
+
 	function installedMods() {
-		return window.PretzelModStorage ? window.PretzelModStorage.list() : [];
+		var storage = modStorage();
+		return storage ? storage.list() : [];
 	}
 
 	function human(bytes) {
@@ -129,6 +137,11 @@
 		return { all: all, key: key, mine: all[key] };
 	}
 
+	function themeObject() {
+		var id = prefs().mine.theme;
+		return THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0];
+	}
+
 	function setPref(key, value) {
 		var p = prefs();
 		p.mine[key] = value;
@@ -137,20 +150,19 @@
 		render();
 	}
 
-	function themeId() {
-		var theme = prefs().mine.theme;
-		return THEMES.some(function (t) { return t.id === theme; }) ? theme : 'gold';
-	}
-
+	// The panel reads its colours from custom properties on #pzh-root. The chip
+	// and the HUB pill live outside it, so the same values are mirrored onto body
+	// and those rules read var(--acc) too instead of repeating the gold.
 	function applyChrome() {
 		var p = prefs().mine;
+		var theme = themeObject();
 		var root = document.getElementById('pzh-root');
-		if (root) root.setAttribute('data-theme', themeId());
+		if (root) root.setAttribute('data-theme', theme.id);
+		document.body.style.setProperty('--acc', theme.color);
+		document.body.style.setProperty('--ink', theme.ink);
 		document.body.classList.toggle('pzh-no-chip', p.chip === false);
 		document.body.classList.toggle('pzh-no-pill', p.pill === false);
-		if (document.getElementById('pzh-root')) {
-			document.getElementById('pzh-root').classList.toggle('pzh-compact', Boolean(p.compact));
-		}
+		if (root) root.classList.toggle('pzh-compact', Boolean(p.compact));
 	}
 
 	function emoteStore() {
@@ -249,7 +261,6 @@
 			'.pzh-row .n small{display:block;color:var(--dim);font-size:8px;letter-spacing:.03em;white-space:nowrap;' +
 				'overflow:hidden;text-overflow:ellipsis}' +
 			'.pzh-row img.av{width:20px;height:20px;display:block;image-rendering:pixelated;background:#0a0a0d}' +
-			'.pzh-sub{font-size:8px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-top:2px}' +
 			'.pzh-empty{border:2px dashed var(--line2);padding:10px;color:var(--muted);font-size:8.5px;line-height:1.75;letter-spacing:.03em}' +
 			'.pzh-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}' +
 			'.pzh-stat{border:2px solid var(--line);background:var(--box);padding:9px 7px;display:flex;flex-direction:column;gap:3px}' +
@@ -262,7 +273,9 @@
 			'.pzh-me .who b{display:block;font-weight:400;font-size:12px;color:#fff;letter-spacing:.03em;overflow:hidden;' +
 				'text-overflow:ellipsis;white-space:nowrap}' +
 			'.pzh-me .who span{display:block;font-size:8px;color:var(--good);letter-spacing:.08em;margin-top:3px}' +
+			'.pzh-me .who .meta{display:block;font-size:7.5px;color:var(--dim);margin-top:4px;letter-spacing:.04em}' +
 			'.pzh-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}' +
+			'.pzh-actions.two{grid-template-columns:1fr 1fr}' +
 			'.pzh-go{border:2px solid var(--acc);background:transparent;color:var(--acc);font:inherit;font-size:8.5px;' +
 				'letter-spacing:.09em;padding:8px 6px;cursor:pointer;text-transform:uppercase;display:flex;align-items:center;' +
 				'justify-content:center;gap:6px}' +
@@ -313,18 +326,20 @@
 				'color:var(--acc,#f2b84b);font:inherit;font-size:8px;letter-spacing:.06em;padding:3px 6px 3px 3px;cursor:pointer;' +
 				'font-family:"PretzelPixel",ui-monospace,monospace}' +
 			'#pzh-account img{width:14px;height:14px;display:block;image-rendering:pixelated}' +
-			'#pzh-account:hover{background:#f2b84b;color:#120d02}' +
-			'#pzh-chain{border:2px solid #f2b84b;background:#0b0b0dcc;color:#f2b84b;padding:3px 5px;cursor:pointer;display:grid;place-items:center}' +
-			'#pzh-chain:hover{background:#f2b84b;color:#120d02}' +
+			'#pzh-account:hover{background:var(--acc,#f2b84b);color:var(--ink,#120d02)}' +
+			'#pzh-chain{border:2px solid var(--acc,#f2b84b);background:#0b0b0dcc;color:var(--acc,#f2b84b);padding:3px 5px;' +
+				'cursor:pointer;display:grid;place-items:center}' +
+			'#pzh-chain:hover{background:var(--acc,#f2b84b);color:var(--ink,#120d02)}' +
 			'#pzh-pill{position:fixed;right:12px;bottom:12px;z-index:40;display:none;gap:5px;align-items:center;' +
-				'border:2px solid #f2b84b;background:#0b0b0dcc;color:#f2b84b;font:inherit;font-size:9px;letter-spacing:.1em;' +
-				'padding:7px 10px;cursor:pointer;font-family:"PretzelPixel",ui-monospace,monospace}' +
+				'border:2px solid var(--acc,#f2b84b);background:#0b0b0dcc;color:var(--acc,#f2b84b);font:inherit;font-size:9px;' +
+				'letter-spacing:.1em;padding:7px 10px;cursor:pointer;font-family:"PretzelPixel",ui-monospace,monospace}' +
 			'body.playing #pzh-pill{display:inline-flex}' +
 			'body.pzh-no-pill #pzh-pill{display:none!important}' +
-			'#pzh-pill:hover{background:#f2b84b;color:#120d02}' +
+			'#pzh-pill:hover{background:var(--acc,#f2b84b);color:var(--ink,#120d02)}' +
 			'#pzh-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:70;padding:8px 13px;' +
-				'border:2px solid #f2b84b;background:#0b0b0dee;color:#f2b84b;font:inherit;font-size:9px;letter-spacing:.1em;' +
-				'opacity:0;transition:opacity .18s;pointer-events:none;font-family:"PretzelPixel",ui-monospace,monospace}' +
+				'border:2px solid var(--acc,#f2b84b);background:#0b0b0dee;color:var(--acc,#f2b84b);font:inherit;font-size:9px;' +
+				'letter-spacing:.1em;opacity:0;transition:opacity .18s;pointer-events:none;' +
+				'font-family:"PretzelPixel",ui-monospace,monospace}' +
 			'#pzh-toast.on{opacity:1}' +
 			'#pzh-emote-flash{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;pointer-events:none}' +
 			'#pzh-emote-flash.on{display:flex}' +
@@ -348,10 +363,9 @@
 
 	// ------------------------------------------------------------------- views
 
-	function avatar(name, cls) {
+	function avatar(name) {
 		var src = 'https://mc-heads.net/avatar/' + encodeURIComponent(name || 'MHF_Steve') + '/24';
-		return '<img class="av" src="' + src + '" alt="" loading="lazy" ' +
-			'onerror="this.onerror=null;this.style.visibility=\'hidden\'">';
+		return '<img class="av" src="' + src + '" alt="" loading="lazy" onerror="this.remove()">';
 	}
 
 	function homeView() {
@@ -360,17 +374,16 @@
 		var list = friends();
 		var online = list.filter(function (f) { return f.state === 'online'; }).length;
 		var mods = installedMods();
+		var chats = conversations();
 		return '' +
 			'<div class="pzh-h1">' + ico('star', 12) + '<b>Home</b><span class="sp"></span><em>' +
 				(acc ? 'SIGNED IN' : 'LOCAL PROFILE') + '</em></div>' +
 			'<div class="pzh-me">' +
-				'<img src="https://mc-heads.net/body/' + encodeURIComponent(name) + '/92" alt="" ' +
-					'onerror="this.onerror=null;this.src=\'https://mc-heads.net/avatar/' + encodeURIComponent(name) + '/46\'">' +
+				'<img src="https://mc-heads.net/body/' + encodeURIComponent(name) + '/92" alt="" onerror="this.remove()">' +
 				'<div class="who"><b>' + esc(name) + '</b><span>' + (acc ? 'LAUNCHER ACCOUNT' : 'NOT SIGNED IN') + '</span>' +
-					'<small style="display:block;font-size:7.5px;color:var(--dim);margin-top:4px;letter-spacing:.04em">' +
-					(list.length + ' friend' + (list.length === 1 ? '' : 's') + ' \· ' + mods.length + ' mod' +
-					(mods.length === 1 ? '' : 's') + ' \· ' + conversations() + ' chat' +
-					(conversations() === 1 ? '' : 's')) + '</small>' +
+					'<small class="meta">' + list.length + ' friend' + (list.length === 1 ? '' : 's') + ' · ' +
+					mods.length + ' mod' + (mods.length === 1 ? '' : 's') + ' · ' + chats + ' chat' +
+					(chats === 1 ? '' : 's') + '</small>' +
 				'</div>' +
 				'<button class="pzh-go tiny" data-pzh="go" data-to="launcher">LAUNCHPAD</button>' +
 			'</div>' +
@@ -378,13 +391,13 @@
 				'<div class="pzh-stat"><b>' + list.length + '</b><span>Friends</span></div>' +
 				'<div class="pzh-stat"><b>' + online + '</b><span>Online</span></div>' +
 				'<div class="pzh-stat"><b>' + mods.length + '</b><span>Mods</span></div>' +
-				'<div class="pzh-stat"><b>' + conversations() + '</b><span>Chats</span></div>' +
+				'<div class="pzh-stat"><b>' + chats + '</b><span>Chats</span></div>' +
 			'</div>' +
 			'<div class="pzh-card"><div class="pzh-card-h">' + ico('bolt', 11) + '<b>Quick actions</b></div>' +
 				'<div class="pzh-card-b"><div class="pzh-actions">' +
 					'<button class="pzh-go" data-pzh="nav" data-view="friends">' + ico('people', 10) + ' Friends</button>' +
 					'<button class="pzh-go" data-pzh="go" data-to="messages">' + ico('chat', 10) + ' Messages</button>' +
-					'<button class="pzh-go" data-pzh="go" data-to="mods-page">' + ico('cube', 10) + ' Mods page</button>' +
+					'<button class="pzh-go" data-pzh="nav" data-view="mods">' + ico('cube', 10) + ' Mods</button>' +
 				'</div></div></div>' +
 			'<div class="pzh-card"><div class="pzh-card-h">' + ico('cube', 11) + '<b>This client build</b>' +
 				'<span class="sp"></span><em>1.21.11</em></div>' +
@@ -398,10 +411,10 @@
 		var name = String(person.name || '');
 		var online = person.state === 'online';
 		var chats = threadCount(name);
-		return '<div class="pzh-row" data-name="' + esc(name.toLowerCase()) + '">' + avatar(name) +
+		return '<div class="pzh-row">' + avatar(name) +
 			'<span class="n">' + esc(name) + '<small>' + (online ? 'online' : 'offline') +
-			(person.muted ? ' \· muted' : '') + (person.blocked ? ' \· blocked' : '') +
-			(chats ? ' \· ' + chats + ' message' + (chats === 1 ? '' : 's') : '') + '</small></span>' +
+			(person.muted ? ' · muted' : '') + (person.blocked ? ' · blocked' : '') +
+			(chats ? ' · ' + chats + ' message' + (chats === 1 ? '' : 's') : '') + '</small></span>' +
 			'<button class="pzh-go tiny" data-pzh="chat" data-name="' + esc(name) + '" title="Message ' + esc(name) + '">' +
 				ico('chat', 9) + '</button>' +
 			'<button class="pzh-go tiny danger" data-pzh="unfriend" data-name="' + esc(name) + '" title="Remove ' + esc(name) + '">' +
@@ -410,9 +423,9 @@
 	}
 
 	function friendsListHTML() {
+		var query = state.query.trim().toLowerCase();
 		var list = friends().filter(function (person) {
-			var q = state.query.trim().toLowerCase();
-			return !q || String(person.name || '').toLowerCase().indexOf(q) >= 0;
+			return !query || String(person.name || '').toLowerCase().indexOf(query) >= 0;
 		});
 		if (!list.length) {
 			return '<div class="pzh-empty">' + (friends().length
@@ -434,7 +447,8 @@
 					'<input name="name" placeholder="Add friend by username" maxlength="16" autocomplete="off" spellcheck="false">' +
 					'<button type="submit">ADD</button></form>' +
 					(state.addError ? '<p class="pzh-err">' + esc(state.addError) + '</p>' : '')
-				: '<div class="pzh-empty">Sign in from the launchpad account chip first - friends live on the Pretzel account, so the game and the launchpad read one list.</div>') +
+				: '<div class="pzh-empty">Sign in from the launchpad account chip first - friends live on the Pretzel account, ' +
+					'so the game and the launchpad read one list.</div>') +
 			'<div class="pzh-card"><div class="pzh-card-h">' + ico('chat', 11) + '<b>Your friends</b><span class="sp"></span>' +
 				'<em>' + list.length + ' TOTAL</em></div>' +
 				'<div class="pzh-card-b">' +
@@ -442,7 +456,7 @@
 						'value="' + esc(state.query) + '" spellcheck="false"></div>' +
 					'<div id="pzh-friends-list">' + friendsListHTML() + '</div>' +
 				'</div></div>' +
-			'<div class="pzh-actions">' +
+			'<div class="pzh-actions two">' +
 				'<button class="pzh-go" data-pzh="go" data-to="messages">' + ico('chat', 10) + ' Messages</button>' +
 				'<button class="pzh-go ghost" data-pzh="go" data-to="friends-drawer">' + ico('people', 10) + ' Requests</button>' +
 			'</div>' +
@@ -450,27 +464,45 @@
 				'Presence is whatever the account last stored - live online state needs a backend signal.</p>';
 	}
 
+	function modRow(item) {
+		var off = item.enabled === false;
+		return '<div class="pzh-row">' + ico('cube', 10, off ? '#666c76' : 'var(--acc)') +
+			'<span class="n">' + esc(item.title) + '<small>' + esc(item.version) + ' · ' + human(item.size) +
+			(off ? ' · disabled' : '') + (item.loadable === false ? ' · stored' : '') + '</small></span>' +
+			'<button class="pzh-go tiny' + (off ? ' ghost' : '') + '" data-pzh="mod-toggle" data-id="' + esc(item.id) + '">' +
+				(off ? 'OFF' : 'ON') + '</button>' +
+			'<button class="pzh-go tiny danger" data-pzh="mod-remove" data-id="' + esc(item.id) + '" title="Remove">' +
+				ico('trash', 9) + '</button>' +
+			'</div>';
+	}
+
 	function modsView() {
 		var mods = installedMods();
 		var total = mods.reduce(function (sum, item) { return sum + (Number(item.size) || 0); }, 0);
 		return '' +
 			'<div class="pzh-h1">' + ico('cube', 12) + '<b>Mods</b><span class="sp"></span><em>' +
-				mods.length + ' INSTALLED' + (total ? ' \· ' + human(total) : '') + '</em></div>' +
-			'<div class="pzh-card"><div class="pzh-card-h">' + ico('cube', 11) + '<b>Your account storage</b></div>' +
+				mods.length + ' INSTALLED' + (total ? ' · ' + human(total) : '') + '</em></div>' +
+			'<div class="pzh-card"><div class="pzh-card-h">' + ico('cart', 11) + '<b>Add from Modrinth</b></div>' +
+				'<div class="pzh-card-b">' +
+					'<form class="pzh-add" data-mod-add>' +
+						'<input name="mod" placeholder="Slug or modrinth.com link" autocomplete="off" spellcheck="false">' +
+						'<button type="submit">ADD</button></form>' +
+					(state.modError ? '<p class="pzh-err">' + esc(state.modError) + '</p>' : '') +
+					(state.modStatus ? '<p class="pzh-note">' + esc(state.modStatus) + '</p>' : '') +
+				'</div></div>' +
+			'<div class="pzh-card"><div class="pzh-card-h">' + ico('cube', 11) + '<b>Your account storage</b><span class="sp"></span>' +
+				'<em>' + mods.length + ' FILES</em></div>' +
 				'<div class="pzh-card-b">' + (mods.length
-					? mods.slice(0, 24).map(function (item) {
-						return '<div class="pzh-row">' + ico('cube', 10, item.enabled === false ? '#666c76' : 'var(--acc)') +
-							'<span class="n">' + esc(item.title) + '<small>' + esc(item.version) + ' \· ' +
-							human(item.size) + (item.enabled === false ? ' \· disabled' : '') + '</small></span></div>';
-					}).join('')
-					: '<div class="pzh-empty">No mods installed. Open the Mods page in the launchpad, press INSTALL, and the ' +
-						'file lands in your account storage.</div>') + '</div></div>' +
-			'<div class="pzh-actions">' +
-				'<button class="pzh-go" data-pzh="go" data-to="mods-page">' + ico('cart', 10) + ' Modrinth mods</button>' +
-				'<button class="pzh-go ghost" data-pzh="nav" data-view="emotes">' + ico('smile', 10) + ' Emotes</button>' +
+					? mods.slice(0, 24).map(modRow).join('')
+					: '<div class="pzh-empty">Nothing installed yet. Paste a Modrinth slug above - the file lands in your ' +
+						'account storage and the launchpad mods page shows the same list.</div>') + '</div></div>' +
+			'<div class="pzh-actions two">' +
+				'<button class="pzh-go" data-pzh="go" data-to="mods-page">' + ico('cart', 10) + ' Modrinth page</button>' +
+				'<button class="pzh-go ghost" data-pzh="go" data-to="launcher">' + ico('rocket', 10) + ' Launchpad</button>' +
 			'</div>' +
-			'<p class="pzh-note">Mods are compiled into this build at link time. A downloaded Java jar is stored per account ' +
-				'and linked from here, but a browser runtime cannot execute it.</p>';
+			'<p class="pzh-note">Files download from api.modrinth.com into this account storage. A Java jar cannot run in a ' +
+				'browser tab, so an installed mod is stored and linked; the mods that actually run are the ones compiled into ' +
+				'this build, listed under Build.</p>';
 	}
 
 	function emotesView() {
@@ -499,16 +531,15 @@
 			'<div class="pzh-h1">' + ico('gear', 12) + '<b>Settings</b><span class="sp"></span><em>' +
 				(acc ? esc(acc.username) : 'LOCAL PROFILE') + '</em></div>' +
 			'<div class="pzh-card"><div class="pzh-card-h">' + ico('star', 11) + '<b>Hub</b></div><div class="pzh-card-b">' +
-				'<div class="pzh-set-row"><span class="lbl">Theme<small>' +
-					esc((THEMES.filter(function (t) { return t.id === themeId(); })[0] || THEMES[0]).name) +
-					'</small></span><span class="pzh-seg"><button data-pzh="nav" data-view="theme">Open</button></span></div>' +
+				'<div class="pzh-set-row"><span class="lbl">Theme<small>' + esc(themeObject().name) + '</small></span>' +
+					'<span class="pzh-seg"><button data-pzh="nav" data-view="theme">Open</button></span></div>' +
 				toggleRow('compact', 'Compact rows', 'Fit more friends and mods on screen', Boolean(p.compact)) +
 				toggleRow('chip', 'Account chip', 'The name and chain buttons in the top right', p.chip !== false) +
 				toggleRow('pill', 'HUB button', 'The gold button in the bottom right', p.pill !== false) +
 			'</div></div>' +
 			'<div class="pzh-card"><div class="pzh-card-h">' + ico('person', 11) + '<b>Account</b></div><div class="pzh-card-b">' +
 				'<div class="pzh-set-row"><span class="lbl">Signed in as<small>' +
-					(acc ? esc(acc.username) + (acc.createdAt ? ' \· since ' + new Date(acc.createdAt).toLocaleDateString() : '') : '') +
+					(acc ? esc(acc.username) + (acc.createdAt ? ' · since ' + new Date(acc.createdAt).toLocaleDateString() : '') : '') +
 					'</small></span></div>' +
 				'<div class="pzh-set-row"><span class="lbl">Profile, skin and password<small>In the launchpad account sheet</small></span>' +
 					'<span class="pzh-seg"><button data-pzh="go" data-to="settings-page">Open</button></span></div>' +
@@ -521,17 +552,17 @@
 	}
 
 	function themeView() {
-		var active = themeId();
+		var active = prefs().mine.theme;
 		return '' +
-			'<div class="pzh-h1">' + ico('bolt', 12) + '<b>Theme</b><span class="sp"></span><em>' + active.toUpperCase() + '</em></div>' +
+			'<div class="pzh-h1">' + ico('bolt', 12) + '<b>Theme</b><span class="sp"></span><em>' + esc(themeObject().name) + '</em></div>' +
 			'<div class="pzh-card"><div class="pzh-card-b"><div class="pzh-themes">' + THEMES.map(function (theme) {
 				return '<button class="pzh-theme' + (theme.id === active ? ' on' : '') + '" data-pzh="theme" data-id="' + theme.id + '">' +
 					'<span class="swatch"><i style="background:' + theme.color + '"></i><i style="background:#101014"></i>' +
 					'<i style="background:#1b1b22"></i></span>' +
 					'<b>' + esc(theme.name) + '</b><span>' + esc(theme.note) + '</span></button>';
 			}).join('') + '</div></div></div>' +
-			'<p class="pzh-note">The theme recolours the hub only; the game keeps its own skin. Your pick is stored with the ' +
-				'account, so the hub opens in it next time.</p>';
+			'<p class="pzh-note">The theme recolours the hub and the in-game chip; the game keeps its own skin. Your pick is ' +
+				'stored with the account and the launchpad theme picker reads the same value.</p>';
 	}
 
 	function viewHTML() {
@@ -548,16 +579,18 @@
 	function render() {
 		var root = document.getElementById('pzh-root');
 		if (!root) return;
-		root.setAttribute('data-theme', themeId());
 		var p = prefs().mine;
+		root.setAttribute('data-theme', themeObject().id);
 		root.classList.toggle('pzh-compact', Boolean(p.compact));
+		var list = friends();
+		var mods = installedMods();
 		root.innerHTML = '<div class="pzh-panel" role="dialog" aria-label="Pretzel launchpad">' +
 			'<div class="pzh-head">' + ico('star', 13) + '<b>Pretzel Hub</b><em>1.21.11</em><span class="sp"></span>' +
 				'<span class="pzh-key">RIGHT SHIFT</span><button class="pzh-x" data-pzh="close" aria-label="Close">&times;</button></div>' +
 			'<div class="pzh-rail">' + VIEWS.map(function (view) {
 				var badge = '';
-				if (view.id === 'friends' && friends().length) badge = friends().length;
-				if (view.id === 'mods' && installedMods().length) badge = installedMods().length;
+				if (view.id === 'friends' && list.length) badge = list.length;
+				if (view.id === 'mods' && mods.length) badge = mods.length;
 				return '<button class="pzh-nav' + (state.view === view.id ? ' on' : '') + '" data-pzh="nav" data-view="' +
 					view.id + '">' + ico(view.icon, 11) + '<span class="n">' + view.label + '</span>' +
 					(badge ? '<em>' + badge + '</em>' : '') + '</button>';
@@ -569,13 +602,76 @@
 			'</div>' +
 			'<div class="pzh-main" id="pzh-main">' + viewHTML() + '</div>' +
 			'<div class="pzh-foot">' + ico('person', 9) + '<span>' + esc(accountName() || 'local profile') + '</span>' +
-				'<span class="sp"></span><span>ESC closes \· RIGHT SHIFT toggles</span></div>' +
+				'<span class="sp"></span><span>ESC closes · RIGHT SHIFT toggles</span></div>' +
 			'</div>';
 	}
 
 	function renderFriendsList() {
 		var list = document.getElementById('pzh-friends-list');
 		if (list) list.innerHTML = friendsListHTML();
+	}
+
+	// ----------------------------------------------------------------- mods
+
+	function modrinthSlug(input) {
+		var text = String(input || '').trim();
+		if (!text) return '';
+		var match = /modrinth\.com\/(?:mod|project)\/([A-Za-z0-9_-]+)/i.exec(text);
+		if (match) return match[1];
+		return /^[A-Za-z0-9_-]{2,64}$/.test(text) ? text : '';
+	}
+
+	/** Newest version that lists this Minecraft version, else the newest one. */
+	function pickVersion(versions) {
+		var list = Array.isArray(versions) ? versions : [];
+		var preferred = list.filter(function (version) {
+			return (version.game_versions || []).indexOf(GAME_VERSION) >= 0;
+		});
+		return preferred[0] || list[0] || null;
+	}
+
+	function installMod(input) {
+		var storage = modStorage();
+		var slug = modrinthSlug(input);
+		state.modError = '';
+		if (!slug) { state.modError = 'Use a Modrinth slug or link, for example sodium.'; render(); return; }
+		if (!storage) { state.modError = 'Mod storage did not load on this page.'; render(); return; }
+		state.modStatus = 'Looking up ' + slug + ' on Modrinth…';
+		render();
+
+		fetch(API + '/project/' + encodeURIComponent(slug))
+			.then(function (response) {
+				if (!response.ok) throw new Error('Modrinth has no project called "' + slug + '".');
+				return response.json();
+			})
+			.then(function (project) {
+				return fetch(API + '/project/' + encodeURIComponent(project.id) + '/version')
+					.then(function (response) {
+						if (!response.ok) throw new Error('Modrinth would not list versions for that project.');
+						return response.json();
+					})
+					.then(function (versions) {
+						var version = pickVersion(versions);
+						if (!version) throw new Error('That project has no published version.');
+						var file = (version.files || []).filter(function (f) { return f.primary; })[0] || (version.files || [])[0];
+						if (!file) throw new Error('That version has no downloadable file.');
+						return storage.install(project, version, file, function (done, size) {
+							state.modStatus = 'Downloading ' + (size ? Math.round((done / size) * 100) + '%' : human(done)) + '…';
+							render();
+						});
+					});
+			})
+			.then(function (entry) {
+				state.modStatus = 'Installed ' + entry.title + ' ' + entry.version + '.';
+				state.modError = '';
+				render();
+				flashToast('ADDED ' + String(entry.title).toUpperCase());
+			})
+			.catch(function (error) {
+				state.modStatus = '';
+				state.modError = (error && error.message) || 'Install failed.';
+				render();
+			});
 	}
 
 	// --------------------------------------------------------------- behaviour
@@ -720,7 +816,7 @@
 
 		var root = document.createElement('div');
 		root.id = 'pzh-root';
-		root.setAttribute('data-theme', themeId());
+		root.setAttribute('data-theme', themeObject().id);
 		document.body.appendChild(root);
 
 		var pill = document.createElement('button');
@@ -755,11 +851,16 @@
 		applyChrome();
 
 		root.addEventListener('submit', function (event) {
-			var form = event.target.closest('[data-add]');
-			if (!form) return;
 			event.preventDefault();
-			var input = form.querySelector('input[name="name"]');
-			addFriend(input ? input.value : '');
+			if (event.target.closest('[data-add]')) {
+				var friend = event.target.querySelector('input[name="name"]');
+				addFriend(friend ? friend.value : '');
+				return;
+			}
+			if (event.target.closest('[data-mod-add]')) {
+				var mod = event.target.querySelector('input[name="mod"]');
+				installMod(mod ? mod.value : '');
+			}
 		});
 
 		root.addEventListener('input', function (event) {
@@ -778,7 +879,13 @@
 			var id = button.getAttribute('data-id');
 			var view = button.getAttribute('data-view');
 
-			if (action === 'nav') { state.view = view || 'home'; state.addError = ''; render(); return; }
+			if (action === 'nav') {
+				state.view = view || 'home';
+				state.addError = '';
+				state.modError = '';
+				render();
+				return;
+			}
 			if (action === 'emote') {
 				var emote = EMOTES.filter(function (e) { return e.id === id; })[0];
 				if (emote) toggleEmote(emote);
@@ -795,8 +902,16 @@
 			if (action === 'go') { go(button.getAttribute('data-to')); return; }
 			if (action === 'theme') { setPref('theme', id); flashToast(String(id).toUpperCase() + ' THEME'); return; }
 			if (action === 'pref') {
-				var key = button.getAttribute('data-key');
-				setPref(key, button.getAttribute('data-value') === 'on');
+				setPref(button.getAttribute('data-key'), button.getAttribute('data-value') === 'on');
+				return;
+			}
+			if (action === 'mod-toggle') {
+				if (modStorage()) modStorage().toggle(id);
+				render();
+				return;
+			}
+			if (action === 'mod-remove') {
+				if (modStorage()) modStorage().remove(id).then(render);
 				return;
 			}
 			if (action === 'reset') {
@@ -882,7 +997,8 @@
 			toggle: toggle,
 			emotes: EMOTES,
 			themes: THEMES,
-			settings: function () { return prefs().mine; }
+			settings: function () { return prefs().mine; },
+			installMod: installMod
 		};
 	}
 

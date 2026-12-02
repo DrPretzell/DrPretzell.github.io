@@ -8,23 +8,12 @@
 (function () {
 	'use strict';
 
-	var KEY = 'pretzel.music.v1';
 	var VIDEO = 'K3gTsUzt3fA';
 	var LIST = 'PLKaYZpRTqkNiA5vLz3s7mWDAOEjF8TCCW';
 
 	var button = null;
 	var card = null;
 	var playing = false;
-
-	function read() {
-		try {
-			return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-		} catch (e) { return {}; }
-	}
-
-	function write(on) {
-		try { localStorage.setItem(KEY, JSON.stringify({ on: Boolean(on) })); } catch (e) { /* quota */ }
-	}
 
 	function style() {
 		if (document.getElementById('music-style')) return;
@@ -76,7 +65,6 @@
 		card.classList.add('on');
 		playing = true;
 		setButton(true);
-		write(true);
 	}
 
 	function stop() {
@@ -87,7 +75,6 @@
 		}
 		playing = false;
 		setButton(false);
-		write(false);
 	}
 
 	function setButton(on) {
@@ -107,11 +94,9 @@
 			if (playing) stop();
 			else start();
 		});
-		// Remember the intent, but never autoplay: browsers require a gesture. The
-		// button stays off until an iframe actually exists, so it never claims to be
-		// playing when nothing is loaded.
+		// Never autoplay: browsers require a gesture, so the button stays off until
+		// the user starts playback.
 		setButton(false);
-		if (read().on) button.title = 'Resume background music (YouTube playlist) - click to play';
 	}
 
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pretzel Client — Debug</title>
+<link rel="icon" type="image/webp" href="/assets/logos/app-icon.webp">
+<meta name="theme-color" content="#F2B84B">
+<style>
+html, body { margin: 0; padding: 0; height: 100%; background: #07070b; color: #e8e8ee; overflow: hidden; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+#gameCanvas { display: none; width: 100vw; height: 100vh; }
+body.playing #gameCanvas { display: block; }
+body.playing #boot { display: none; }
+#boot { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box; }
+#logo { width: clamp(120px, 18vw, 190px); height: auto; }
+#status { display: flex; align-items: center; gap: 9px; font-size: 15px; color: #e8c46a; }
+.bar { width: min(560px, 74vw); height: 7px; background: #171a1d; }
+.bar > i { display: block; height: 100%; width: 0%; background: #4fdc82; }
+</style>
+</head>
+<body>
+<div id="boot">
+  <img id="logo" src="/pretzel-logo.png?v=20261105a" alt="Pretzel Client">
+  <div id="status"><span id="statusText">Loading modded client…</span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="phaseLabel">Modded client</div>
+  <div id="pct">0%</div>
+  <div id="phase">debug</div>
+  <button id="retry" type="button">Retry</button>
+  <pre id="errDetail"></pre>
+</div>
+<canvas id="gameCanvas" width="1280" height="720"></canvas>
+<script src="/launcher/pixel-icons.js?v=20261122d"></script>
+<script src="/launcher/mod-storage.js?v=20261122d"></script>
+<script src="/launcher/socials.js?v=20261122f"></script>
+<script src="/launcher/messages.js?v=20261122d"></script>
+<script src="hub.js?v=20261122g"></script>
+<script>
+window.__LOGBUF = [];
+window.__ERRS = [];
+try { Error.stackTraceLimit = 200; } catch (e) {}
+window.addEventListener('error', function (e) { window.__ERRS.push((e.error && e.error.stack) || e.message); });
+(function () {
+  ['log', 'warn', 'error', 'info'].forEach(function (k) {
+    var orig = console[k];
+    console[k] = function () {
+      try {
+        var parts = [];
+        for (var i = 0; i < arguments.length; i++) {
+          var a = arguments[i];
+          if (a instanceof Error) parts.push(a.stack || String(a));
+          else parts.push(String(a));
+        }
+        window.__LOGBUF.push(k + ': ' + parts.join(' '));
+      } catch (e) {}
+      return orig.apply(console, arguments);
+    };
+  });
+})();
+</script>
+<script src="client-loader.js?v=20261122c"></script>
+</body>
+</html>

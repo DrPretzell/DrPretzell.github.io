@@ -1,10 +1,9 @@
-// Pretzel Client - launchpad background music.
+// Pretzel Client - client background music.
 //
 // YouTube does not expose a plain audio URL, so this is the official embedded
 // player, opened as a compact card in the corner. Nothing starts until the user
-// presses the note button (browsers block autoplay), and the choice to play is
-// remembered in pretzel.music.v1 for the next visit. The game's own music is a
-// separate Java sound system and is not affected by this control.
+// presses the note button (browsers block autoplay). The game's own Java music
+// is separate; set its Music volume in Options to silence it while this plays.
 (function () {
 	'use strict';
 

@@ -21,7 +21,6 @@ const LS = {
 	news: 'pretzel.news.v1',
 	newsSeeded: 'pretzel.news.seeded.v1',
 	pendingSkin: 'pretzel.pendingSkin.v1',
-	savedServers: 'pretzel.servers.saved.v1',
 };
 
 const OWNER = {
@@ -33,7 +32,7 @@ const OWNER = {
 const SEED_NEWS = [
 	{
 		id: 'news-welcome',
-		banner: '/assets/logos/pretzel-christmas-mark.png',
+		banner: '/pretzel-logo.png',
 		title: 'Welcome to Pretzel Client',
 		description: 'The 1.21.11 browser build is live. Launch the modded client and jump straight into the Pretzelverse.',
 		author: 'DrPretzell',
@@ -52,7 +51,7 @@ const FALLBACK_SERVERS = SERVER_CATALOG.length ? SERVER_CATALOG : [
 
 const NAV = [
 	{ id: 'launchpad', label: 'Launchpad', icon: '<path d="M13.5 4.5c3.6-.6 5.5-1 6-1-.1.5-.5 2.4-1.1 6-.5 3-2.3 5.3-4.9 6.6l-1 3.4-2.3-3.4-3.3-2.3 3.4-1c1.3-2.6 3.6-4.4 6.6-4.9Z"/><circle cx="14.6" cy="8.9" r="1.5"/>' },
-	{ id: 'servers', label: 'Discover', icon: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.2 2.2 3.2 5 3.2 8S14.2 17.8 12 20c-2.2-2.2-3.2-5-3.2-8S9.8 6.2 12 4Z"/>' },
+	{ id: 'servers', label: 'Servers', icon: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.2 2.2 3.2 5 3.2 8S14.2 17.8 12 20c-2.2-2.2-3.2-5-3.2-8S9.8 6.2 12 4Z"/>' },
 	{ id: 'mods', label: 'Mods', icon: '<path d="M12 3.4 19.4 7.7v8.6L12 20.6 4.6 16.3V7.7Z"/><path d="M4.6 7.7 12 12l7.4-4.3M12 12v8.6"/>' },
 	{ id: 'friends', label: 'Friends', icon: '<circle cx="9.2" cy="8.6" r="3.1"/><path d="M3.6 19.4c.5-3 2.8-4.7 5.6-4.7s5.1 1.7 5.6 4.7"/><path d="M16.4 6.4a3 3 0 0 1 0 5.6M18 15.2c1.6.6 2.6 2.1 2.9 4.2"/>' },
 	{ id: 'store', label: 'Store', icon: '<circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/><path d="M3.5 4.5h2.2l2.4 10.1h10.7l2-7.6H6.4"/>' },
@@ -235,54 +234,10 @@ async function loadStatus() {
 	}
 }
 
-function savedServers() {
-	const list = read(LS.savedServers, []);
-	return Array.isArray(list) ? list.filter((item) => item && (item.address || item.id)) : [];
-}
-
-function isSavedServer(server) {
-	if (!server) return false;
-	return savedServers().some((item) =>
-		(item.id && server.id && item.id === server.id) ||
-		(item.address && server.address && item.address === server.address));
-}
-
-function saveServerToLibrary(server) {
-	if (!server) return;
-	const list = savedServers();
-	if (isSavedServer(server)) {
-		toast((server.name || 'Server') + ' is already in your server list', 'good');
-		return;
-	}
-	list.unshift(Object.assign({}, server, { savedAt: Date.now() }));
-	write(LS.savedServers, list);
-	loadServers(true);
-	toast((server.name || 'Server') + ' added to your server list', 'good');
-}
-
-function removeSavedServer(id) {
-	const list = savedServers();
-	const server = list.find((item) => item.id === id || item.address === id);
-	write(LS.savedServers, list.filter((item) => item.id !== id && item.address !== id));
-	loadServers(true);
-	toast((server && server.name ? server.name : 'Server') + ' removed from your server list', 'good');
-}
-
 async function loadServers(force) {
 	const manual = read('pretzel.manualServers.v1', []);
 	const manualList = Array.isArray(manual) ? manual : [];
-	// Saved servers come first, then the user's own additions, then the catalogue.
-	// De-dupe by address (or id when an entry has no address) so adding a catalogue
-	// server to your list does not show it twice.
-	const seen = new Set();
-	const merged = [];
-	savedServers().concat(manualList, FALLBACK_SERVERS).forEach((server) => {
-		const key = String(server.address || server.id || '').toLowerCase();
-		if (!key || seen.has(key)) return;
-		seen.add(key);
-		merged.push(server);
-	});
-	state.servers = merged;
+	state.servers = FALLBACK_SERVERS.concat(manualList);
 	state.serverError = '';
 	state.serverPage = 1;
 	if (state.view === 'servers') renderView();
@@ -405,7 +360,7 @@ const RAIL_PIXELS = {
 
 function renderRail() {
 	const installed = window.PretzelModStorage ? window.PretzelModStorage.list().length : 0;
-	let html = '<div class="rail-brand"><img src="/assets/logos/pretzel-christmas-mark.png" alt="Pretzel"></div>';
+	let html = '<div class="rail-brand"><img src="/pretzel-logo.png" alt="Pretzel"></div>';
 	for (const item of NAV) {
 		const active = state.view === item.id ? ' active' : '';
 		const glyph = window.PretzelPixels ? window.PretzelPixels.svg(RAIL_PIXELS[item.id] || 'dot', 18) : '';
@@ -662,7 +617,7 @@ function premiumCard() {
 	return '' +
 	'<section class="ads-bar">' +
 		'<div class="ads-row">' +
-			'<div class="premium-logo"><img src="/assets/logos/pretzel-christmas-mark.png" alt=""><span class="premium-plus">+</span></div>' +
+			'<div class="premium-logo"><img src="/pretzel-logo.png" alt=""><span class="premium-plus">+</span></div>' +
 			'<div><h4>Remove ads with Pretzel Premium</h4><div class="sub">Extras before release</div></div>' +
 			'<button class="subscribe" data-action="premium">Subscribe</button>' +
 		'</div>' +
@@ -723,7 +678,7 @@ function onlineTotal() {
 
 function versionCard() {
 	return '<section class="partner version-card" aria-label="Installed client version">' +
-		'<img class="partner-logo" src="/assets/logos/pretzel-christmas-mark.png" alt="">' +
+		'<img class="partner-logo" src="/pretzel-logo.png" alt="">' +
 		'<div class="partner-text"><span class="name">' + CLIENT_VERSION + '</span>' +
 		'<span class="role">Installed version</span></div>' +
 		'<span class="version-badge">ACTIVE</span>' +
@@ -808,15 +763,13 @@ function serverIcon(server) {
 function serverCard(server) {
 	const tags = (server.tags || []).slice(0, 3)
 		.map((t) => '<span class="tagpill">' + esc(t) + '</span>').join('');
-	const saved = isSavedServer(server);
 	return '' +
-	'<article class="server' + (saved ? ' is-saved' : '') + '">' +
+	'<article class="server">' +
 		'<div class="server-media" data-action="server:' + esc(server.id) + '">' +
 			serverMedia(server) + serverIcon(server) +
-			'<span class="server-players' + (server.custom ? ' official' : '') + '">' +
+			'\t\t\t<span class="server-players' + (server.custom ? ' official' : '') + '">' +
 				(server.custom ? 'Official server' : compact(server.players || 0) + ' online') + '</span>' +
 			(server.badge ? '<span class="server-rank">' + esc(server.badge) + '</span>' : '') +
-			(saved ? '<span class="server-saved-badge">SAVED</span>' : '') +
 		'</div>' +
 		'<div class="server-body">' +
 			'<div class="server-title" data-action="server:' + esc(server.id) + '"><h4>' + esc(server.name) + '</h4>' +
@@ -824,12 +777,8 @@ function serverCard(server) {
 			'<p class="server-desc" data-action="server:' + esc(server.id) + '">' + esc(server.description || '') + '</p>' +
 			'<div class="server-tags">' + tags + '</div>' +
 			'<div class="server-actions">' +
-				'<button class="btn join" data-action="join:' + esc(server.id) + '">JOIN</button>' +
-				'<button class="btn save' + (saved ? ' saved' : '') + '" data-action="' +
-					(saved ? 'unsave-server:' : 'save-server:') + esc(server.id) + '" title="' +
-					(saved ? 'Remove from your server list' : 'Add to your server list') + '">' +
-					(saved ? 'SAVED' : '+ ADD') + '</button>' +
-				'<button class="btn copy" data-action="copy:' + esc(server.id) + '" title="Copy IP">IP</button>' +
+				'<button class="btn join" data-action="join:' + esc(server.id) + '">Join Server</button>' +
+				'<button class="btn copy" data-action="copy:' + esc(server.id) + '">Copy IP</button>' +
 			'</div>' +
 		'</div>' +
 	'</article>';
@@ -894,7 +843,7 @@ function serversView() {
 		: 'Top Eaglercraft servers';
 
 	return '' +
-	'<div class="page-head"><div><h1>Discover</h1>' +
+	'<div class="page-head"><div><h1>Servers</h1>' +
 		'<p>' + countText + ' \u00b7 10 per page</p></div>' +
 		'<button class="btn ghost-gold" data-action="add-server" style="width:auto;height:36px;padding:0 16px">Add Server</button></div>' +
 	'<div class="partner">' +
@@ -998,7 +947,7 @@ function storeView() {
 	return '' +
 	'<div class="page-head"><div><h1>Store</h1><p>Ranks and extras</p></div></div>' +
 	'<div class="store-hero">' +
-		'<img src="/assets/logos/pretzel-christmas-mark.png" alt="">' +
+		'<img src="/pretzel-logo.png" alt="">' +
 		'<h2>Store coming soon</h2>' +
 		'<p>Ranks and extras will be here. Pretzel Premium unlocks them one to two months early.</p>' +
 		'<span class="soon">Coming soon</span>' +
@@ -1110,14 +1059,6 @@ document.addEventListener('click', async (event) => {
 			state.newsDetail = post;
 			openModal({ type: 'post' });
 		}
-		return;
-	}
-	if (action.startsWith('save-server:')) {
-		saveServerToLibrary(findServer(action.slice(12)));
-		return;
-	}
-	if (action.startsWith('unsave-server:')) {
-		removeSavedServer(action.slice(14));
 		return;
 	}
 	if (action.startsWith('go-server:')) {

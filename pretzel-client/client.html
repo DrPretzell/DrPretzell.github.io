@@ -39,6 +39,12 @@ body.playing #boot { display: none; }
 #errDetail { display: none; width: min(760px, 86vw); max-height: 32vh; overflow: auto; margin: 0; padding: 12px 14px; border: 1px solid #4a2020; border-radius: 6px; background: #150f0f; color: #ffb4b4; font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; text-align: left; }
 #tip { position: fixed; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 12.5px; color: #6a6a78; padding: 0 24px; }
 #tip b { color: #c9a15a; font-weight: 600; }
+:root { --gold-rgb: 242, 184, 75; --gold-soft: #ffe08a; }
+#musicBtn { position: fixed; right: 14px; bottom: 48px; z-index: 75; width: 36px; height: 36px;
+  border-radius: 9px; border: 1px solid #2b2f37; background: #0d1016; color: #c9a15a;
+  font: 16px/1 "Cascadia Mono", ui-monospace, monospace; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+#musicBtn:hover { border-color: rgba(var(--gold-rgb), .55); color: var(--gold-soft); }
 </style>
 </head>
 <body>
@@ -52,6 +58,7 @@ body.playing #boot { display: none; }
   <pre id="errDetail"></pre>
 </div>
 <canvas id="gameCanvas" width="1280" height="720"></canvas>
+<button id="musicBtn" type="button" title="Background music (YouTube playlist)" aria-label="Background music" aria-pressed="false">&#9834;</button>
 <script src="/launcher/pixel-icons.js?v=20261122d"></script>
 <script src="/launcher/mod-storage.js?v=20261202a"></script>
 <script src="/launcher/socials.js?v=20261122f"></script>
@@ -59,6 +66,7 @@ body.playing #boot { display: none; }
 <script src="/launcher/themes.js?v=20261202a"></script>
 <script src="/launcher/java-pack.js?v=20261202a"></script>
 <script src="hub.js?v=20261202f"></script>
+<script src="music.js?v=20261202a"></script>
 <script src="client-loader.js?v=local-20261127c"></script>
 </body>
 </html>

@@ -135,17 +135,20 @@
 
 	// ---------------------------------------------------------------- loaders
 
-	var LOADERS = ['fabric', 'neoforge', 'forge'];
+	var LOADERS = ['fabric', 'neoforge', 'forge', 'quilt'];
 
 	function loaderOf(entry) {
 		var loaders = (entry.loaders || []).map(function (l) { return String(l).toLowerCase(); });
 		if (loaders.indexOf('neoforge') >= 0) return 'neoforge';
 		if (loaders.indexOf('forge') >= 0) return 'forge';
-		return 'fabric'; // fabric and quilt: a Quilt instance loads Fabric mods
+		// Fabric jars load in Quilt, but a Quilt-only jar needs a Quilt instance.
+		if (loaders.indexOf('quilt') >= 0 && loaders.indexOf('fabric') < 0) return 'quilt';
+		return 'fabric';
 	}
 
 	function dependencyKey(kind) {
-		return kind === 'neoforge' ? 'neoforge' : kind === 'forge' ? 'forge' : 'fabric-loader';
+		return kind === 'neoforge' ? 'neoforge' : kind === 'forge' ? 'forge'
+			: kind === 'quilt' ? 'quilt-loader' : 'fabric-loader';
 	}
 
 	async function getJson(url) {
@@ -197,7 +200,8 @@
 	}
 
 	function title(kind) {
-		return kind === 'neoforge' ? 'NeoForge' : kind === 'forge' ? 'Forge' : 'Fabric';
+		return kind === 'neoforge' ? 'NeoForge' : kind === 'forge' ? 'Forge'
+			: kind === 'quilt' ? 'Quilt' : 'Fabric';
 	}
 
 	function readme(kind, version, count) {
@@ -284,13 +288,14 @@
 	async function build(store) {
 		if (!store) throw new Error('Mod storage did not load.');
 
-		var all = store.list().filter(function (item) {
+		var all = store.list();
+		var jars = all.filter(function (item) {
 			return item.kind === 'java-jar' && item.enabled !== false && /\.jar$/i.test(item.filename || '');
 		});
-		if (!all.length) throw new Error('The Java pack is empty - add a mod first.');
+		if (!jars.length) throw new Error('The Java pack is empty - add a mod first.');
 
 		var groups = {};
-		all.forEach(function (item) {
+		jars.forEach(function (item) {
 			var kind = loaderOf(item);
 			(groups[kind] = groups[kind] || []).push(item);
 		});

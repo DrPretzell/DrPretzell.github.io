@@ -5,9 +5,9 @@
 // IndexedDB under that account, then register the project so the client hub and
 // the mods page both read the same installed list.
 //
-// The browser client is TeaVM/JavaScript, so a plain Java jar cannot be executed
-// inside it. Installs are therefore marked `loadable:false` for those files and
-// the UI says stored-and-linked rather than pretending the mod runs.
+// The browser client is TeaVM/JavaScript, so no stored file can be executed
+// inside it. Every entry is therefore marked `loadable:false`; jars run only
+// after the launchpad writes them into a .mrpack for a real Java launcher.
 (function () {
 	'use strict';
 
@@ -164,7 +164,10 @@
 		return download(file.url, onProgress).then(function (buffer) {
 			return sha1(buffer).then(function (digest) {
 				var expected = (file.hashes && file.hashes.sha1) || '';
-				if (expected && digest && digest !== expected.toLowerCase()) {
+				if (expected && !digest) {
+					throw new Error('This browser could not verify the download, so the file was not stored.');
+				}
+				if (expected && digest !== expected.toLowerCase()) {
 					throw new Error('File did not match the SHA-1 Modrinth published. Install cancelled.');
 				}
 				return saveBlob(key, {
@@ -191,7 +194,7 @@
 						gameVersions: version.game_versions || [],
 						loaders: version.loaders || [],
 						kind: java ? 'java-jar' : 'asset',
-						loadable: !java,
+						loadable: false,
 						enabled: true,
 						key: key,
 						at: Date.now()
@@ -341,7 +344,7 @@
 				gameVersions: mod.supportedEaglercraft || ['1.21.11'],
 				loaders: (mod.requirements && mod.requirements.loaders) || mod.loaders || [],
 				kind: mod.kind || 'java-jar',
-				loadable: Boolean(mod.requirements ? mod.requirements.loadable : mod.loadable),
+				loadable: false,
 				enabled: mod.enabled !== false,
 				key: '',
 				imported: true,

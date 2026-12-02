@@ -345,7 +345,7 @@
 			result.packs.forEach(function (made) {
 				toast('Java pack: ' + made.count + ' mods on ' + made.kind + ' - import ' + made.filename);
 			});
-			if (result.skipped) toast(result.skipped + ' stored files were not jars and stayed out');
+			if (result.skipped) toast(result.skipped + ' stored files were left out (not jars, disabled, or unreadable)');
 		} catch (error) {
 			toast(error && error.message ? error.message : 'Could not build the Java pack.', true);
 		}

@@ -21,7 +21,9 @@ body.playing #gameCanvas { display: block; }
 body.playing #boot { display: none; }
 #boot { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box;
   background: radial-gradient(60% 50% at 50% 38%, rgba(255,255,255,.055), transparent 70%), #07070b; }
-#logo { width: clamp(120px, 18vw, 190px); height: auto; opacity: .95; filter: drop-shadow(0 0 26px rgba(255,255,255,.12)); }
+#logo { width: clamp(210px, 30vw, 330px); height: auto; padding: 9px 13px; border-radius: 16px; background: #fff;
+  border: 2px solid #0a0a0d; box-shadow: 0 10px 34px rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.08); }
+.wordmark { display: none; }
 .wordmark { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; letter-spacing: .14em; text-transform: uppercase; }
 .wordmark .l1 { font-size: clamp(26px, 4.4vw, 44px); font-weight: 800; color: #fff; text-shadow: 0 3px 0 #3b2a12, 0 0 22px rgba(255,190,90,.28); }
 .wordmark .l2 { font-size: clamp(16px, 2.3vw, 24px); font-weight: 700; letter-spacing: .42em; color: #f0b45a; text-shadow: 0 2px 0 #2a1c08; }
@@ -45,8 +47,7 @@ body.playing #boot { display: none; }
 </head>
 <body>
 <div id="boot">
-  <img id="logo" src="/pretzel-logo.png?v=20261105a" alt="Pretzel Client">
-  <div class="wordmark"><span class="l1">Pretzel</span><span class="l2">Client</span></div>
+  <img id="logo" src="/assets/logos/pretzel-christmas.webp?v=20261202a" alt="Pretzel Client">
   <div id="status"><span class="dot"></span><span id="statusText">Loading modded client…</span></div>
   <div class="bar"><i id="fill"></i></div>
   <div class="barrow"><span id="phaseLabel">Modded client</span><span id="pct">0%</span></div>
@@ -56,10 +57,12 @@ body.playing #boot { display: none; }
 </div>
 <canvas id="gameCanvas" width="1280" height="720"></canvas>
 <script src="/launcher/pixel-icons.js?v=20261122d"></script>
-<script src="/launcher/mod-storage.js?v=20261122d"></script>
+<script src="/launcher/mod-storage.js?v=20261202a"></script>
 <script src="/launcher/socials.js?v=20261122f"></script>
 <script src="/launcher/messages.js?v=20261122d"></script>
-<script src="hub.js?v=20261130a"></script>
-<script src="client-loader.js?v=local-20261126"></script>
+<script src="/launcher/themes.js?v=20261202a"></script>
+<script src="/launcher/java-pack.js?v=20261202a"></script>
+<script src="hub.js?v=20261202e"></script>
+<script src="client-loader.js?v=local-20261127c"></script>
 </body>
 </html>

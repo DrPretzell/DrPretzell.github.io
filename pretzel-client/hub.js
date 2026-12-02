@@ -273,7 +273,7 @@
 			'<div class="pzh-card"><div class="pzh-card-h">' + ico('cube', 11) + '<b>Your files</b><span class="sp"></span>' +
 				'<em>' + mods.length + ' FILES</em></div>' +
 				'<div class="pzh-card-b">' + (mods.length
-					? mods.slice(0, 40).map(modRow).join('')
+					? mods.map(modRow).join('')
 					: '<div class="pzh-empty">No files stored for this account yet. Paste a Modrinth slug above; the jar ' +
 						'downloads to this browser and the launchpad lists the same files.</div>') + '</div></div>' +
 
@@ -285,7 +285,7 @@
 			'<p class="pzh-note">Downloads come from api.modrinth.com, are checked against the SHA-1 Modrinth publishes and ' +
 				'kept in this account storage. A Java jar cannot run in a browser tab: DOWNLOAD JAVA PACK writes the stored jars ' +
 				'into .mrpack files for Modrinth App, Prism or MultiMC, and that is where they run. Dependencies such as Fabric API ' +
-				'are not fetched automatically - add them the same way. Only mods compiled into this build run in the game.</p>' +
+				'are not fetched automatically - add them the same way. Entries imported from a manifest keep their metadata only, so the Java pack includes the jars downloaded in this browser. Only mods compiled into this build run in the game.</p>' +
 			'<input id="pzh-import-file" type="file" accept="application/json,.json" hidden>';
 	}
 

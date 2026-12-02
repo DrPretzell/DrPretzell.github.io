@@ -107,8 +107,11 @@
 			if (playing) stop();
 			else start();
 		});
-		// Remember the intent, but never autoplay: browsers require a gesture.
-		setButton(Boolean(read().on));
+		// Remember the intent, but never autoplay: browsers require a gesture. The
+		// button stays off until an iframe actually exists, so it never claims to be
+		// playing when nothing is loaded.
+		setButton(false);
+		if (read().on) button.title = 'Resume background music (YouTube playlist) - click to play';
 	}
 
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);

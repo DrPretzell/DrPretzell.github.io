@@ -33,7 +33,7 @@ const OWNER = {
 const SEED_NEWS = [
 	{
 		id: 'news-welcome',
-		banner: '/pretzel-logo.png',
+		banner: '/assets/logos/pretzel-christmas-mark.png',
 		title: 'Welcome to Pretzel Client',
 		description: 'The 1.21.11 browser build is live. Launch the modded client and jump straight into the Pretzelverse.',
 		author: 'DrPretzell',
@@ -405,7 +405,7 @@ const RAIL_PIXELS = {
 
 function renderRail() {
 	const installed = window.PretzelModStorage ? window.PretzelModStorage.list().length : 0;
-	let html = '<div class="rail-brand"><img src="/pretzel-logo.png" alt="Pretzel"></div>';
+	let html = '<div class="rail-brand"><img src="/assets/logos/pretzel-christmas-mark.png" alt="Pretzel"></div>';
 	for (const item of NAV) {
 		const active = state.view === item.id ? ' active' : '';
 		const glyph = window.PretzelPixels ? window.PretzelPixels.svg(RAIL_PIXELS[item.id] || 'dot', 18) : '';
@@ -662,7 +662,7 @@ function premiumCard() {
 	return '' +
 	'<section class="ads-bar">' +
 		'<div class="ads-row">' +
-			'<div class="premium-logo"><img src="/pretzel-logo.png" alt=""><span class="premium-plus">+</span></div>' +
+			'<div class="premium-logo"><img src="/assets/logos/pretzel-christmas-mark.png" alt=""><span class="premium-plus">+</span></div>' +
 			'<div><h4>Remove ads with Pretzel Premium</h4><div class="sub">Extras before release</div></div>' +
 			'<button class="subscribe" data-action="premium">Subscribe</button>' +
 		'</div>' +
@@ -723,7 +723,7 @@ function onlineTotal() {
 
 function versionCard() {
 	return '<section class="partner version-card" aria-label="Installed client version">' +
-		'<img class="partner-logo" src="/pretzel-logo.png" alt="">' +
+		'<img class="partner-logo" src="/assets/logos/pretzel-christmas-mark.png" alt="">' +
 		'<div class="partner-text"><span class="name">' + CLIENT_VERSION + '</span>' +
 		'<span class="role">Installed version</span></div>' +
 		'<span class="version-badge">ACTIVE</span>' +
@@ -998,7 +998,7 @@ function storeView() {
 	return '' +
 	'<div class="page-head"><div><h1>Store</h1><p>Ranks and extras</p></div></div>' +
 	'<div class="store-hero">' +
-		'<img src="/pretzel-logo.png" alt="">' +
+		'<img src="/assets/logos/pretzel-christmas-mark.png" alt="">' +
 		'<h2>Store coming soon</h2>' +
 		'<p>Ranks and extras will be here. Pretzel Premium unlocks them one to two months early.</p>' +
 		'<span class="soon">Coming soon</span>' +

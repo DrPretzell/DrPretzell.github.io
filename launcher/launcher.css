@@ -44,7 +44,7 @@ button { cursor: pointer; }
 
 /* ---------------------------------------------------------------- frame */
 
-.app { display: grid; grid-template-columns: 68px 1fr; height: 100vh; }
+.app { display: grid; grid-template-columns: 68px minmax(0, 1fr); height: 100vh; }
 
 .rail {
 	display: flex;
@@ -106,19 +106,20 @@ button { cursor: pointer; }
 }
 .rail-spacer { flex: 1; }
 
-.shell { display: grid; grid-template-rows: 62px 1fr; min-width: 0; min-height: 0; overflow: hidden; }
+.shell { display: grid; grid-template-rows: 62px 1fr; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; }
 
 .topbar {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
+	min-width: 0;
 	padding: 0 22px;
 	border-bottom: 1px solid var(--line-soft);
 	background: rgba(9, 10, 14, 0.72);
 	backdrop-filter: blur(8px);
 }
-.crumbs { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.crumbs { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
 .crumb-logo { width: 26px; height: 26px; object-fit: contain; }
 .crumb-name { font-weight: 650; letter-spacing: .2px; }
 .pill {
@@ -137,7 +138,16 @@ button { cursor: pointer; }
 .pill.warn .dot { background: var(--gold); }
 .pill.bad .dot { background: var(--red); }
 
-.top-actions { display: flex; align-items: center; gap: 9px; }
+.top-actions { display: flex; align-items: center; gap: 9px; min-width: 0; flex-shrink: 0; }
+
+@media (max-width: 1500px) {
+	.mx-instances { display: none; }
+	#clientStateText { display: none; }
+	.account-text { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 1120px) {
+	.crumb-name, #versionPill { display: none; }
+}
 
 .account {
 	display: inline-flex; align-items: center; gap: 9px;
@@ -206,7 +216,7 @@ button { cursor: pointer; }
 
 /* ---------------------------------------------------------------- view */
 
-.view { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 20px 22px 26px; outline: none; }
+.view { min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 20px 22px 26px; outline: none; }
 .view::-webkit-scrollbar { width: 10px; }
 .view::-webkit-scrollbar-thumb { background: #1c222c; border-radius: 8px; }
 
@@ -1257,8 +1267,8 @@ body {
 }
 
 /* Discover cards: large boxed tiles, two across, one under 820px. */
-.server-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.server { border-radius: 16px; border-color: #252b36; }
+.server-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; min-width: 0; }
+.server { border-radius: 16px; border-color: #252b36; min-width: 0; }
 .server-media { aspect-ratio: 16 / 8.4; }
 .server-body { padding: 14px 16px 15px; gap: 9px; }
 .server-title { flex-wrap: wrap; gap: 4px 10px; }
@@ -1266,7 +1276,7 @@ body {
 .server-addr { font-size: 12px; }
 .server-desc { font-size: 13px; line-height: 1.5; min-height: 39px; }
 .server-actions { gap: 6px; margin-top: 4px; }
-.server-actions .btn { height: 30px; font-size: 11px; border-radius: 7px; }
+.server-actions .btn { width: auto; height: 30px; font-size: 11px; border-radius: 7px; }
 .server-actions .btn.join { flex: 1; letter-spacing: .5px; }
 .server-actions .btn.save {
 	flex: 0 0 auto;
